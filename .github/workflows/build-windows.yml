@@ -1,0 +1,33 @@
+name: Build Jolteon Windows
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build CPU binaries (recommended)
+        shell: pwsh
+        run: |
+          cargo build --release --bin jolteon --bin jolteon-mcp
+          New-Item -ItemType Directory -Force -Path dist/cpu | Out-Null
+          Copy-Item target/release/jolteon.exe dist/cpu/
+          Copy-Item target/release/jolteon-mcp.exe dist/cpu/
+
+      - name: Build GPU (Vulkan) binaries (optional)
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          cargo build --release --features gpu --bin jolteon --bin jolteon-mcp
+          New-Item -ItemType Directory -Force -Path dist/gpu | Out-Null
+          Copy-Item target/release/jolteon.exe dist/gpu/
+          Copy-Item target/release/jolteon-mcp.exe dist/gpu/
+
+      - name: Upload Windows binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: jolteon-windows
+          path: dist/
